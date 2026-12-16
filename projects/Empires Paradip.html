@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hotel Bill Generator — Empire Hotel</title>
+<style>
+  :root { --navy:#1a1a5e; --accent:#c0392b; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family: Arial, Helvetica, sans-serif; }
+  body { background:#e8eaf0; color:#222; padding:20px; }
+
+  /* ---------- FORM ---------- */
+  #entryForm { max-width:820px; margin:0 auto 24px; background:#fff; border-radius:10px;
+    box-shadow:0 4px 18px rgba(0,0,0,.12); padding:24px 28px; }
+  #entryForm h2 { color:var(--navy); font-size:20px; margin-bottom:4px; }
+  #entryForm p.sub { color:#666; font-size:13px; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px 16px; }
+  label { font-size:12px; font-weight:bold; color:var(--navy); display:block; margin-bottom:4px; text-transform:uppercase; letter-spacing:.4px; }
+  input, select { width:100%; padding:8px 10px; border:1px solid #c4c9d6; border-radius:6px; font-size:14px; }
+  input:focus, select:focus { outline:2px solid var(--navy); outline-offset:-1px; }
+  .hint { font-size:11px; color:#888; margin-top:3px; }
+  #generateBtn { margin-top:18px; width:100%; padding:12px; background:var(--navy); color:#fff;
+    border:none; border-radius:6px; font-size:15px; font-weight:bold; cursor:pointer; letter-spacing:.5px; }
+  #generateBtn:hover { background:#2a2a7e; }
+
+  /* ---------- BILL ---------- */
+  #billWrap { display:none; max-width:820px; margin:0 auto; }
+  #bill { background:#fff; padding:34px 40px 28px; position:relative;
+    box-shadow:0 4px 18px rgba(0,0,0,.15); }
+  .bill-head { display:flex; align-items:flex-start; gap:18px; border-bottom:3px solid var(--navy); padding-bottom:12px; }
+  .bill-head img { width:58px; }
+  .bill-head .hotel { flex:1; }
+  .bill-head h1 { font-size:26px; color:var(--navy); letter-spacing:1px; }
+  .bill-head .addr { font-size:11px; color:#555; margin-top:3px; line-height:1.5; }
+  .bill-title { text-align:right; }
+  .bill-title .t { font-size:16px; font-weight:bold; color:var(--accent); letter-spacing:2px; }
+  .bill-title .gstin { font-size:11px; color:#555; margin-top:4px; }
+
+  .meta { display:grid; grid-template-columns:1fr 1fr; gap:2px 30px; margin:14px 0 6px; font-size:13px; }
+  .meta div { display:flex; }
+  .meta span:first-child { width:110px; font-weight:bold; color:var(--navy); }
+  .meta span:last-child { flex:1; border-bottom:1px dotted #999; padding-left:6px; }
+
+  table.items { width:100%; border-collapse:collapse; margin-top:10px; font-size:12.5px; }
+  table.items th { background:var(--navy); color:#fff; padding:6px 8px; text-align:left; font-size:12px; }
+  table.items th.num, table.items td.num { text-align:right; }
+  table.items td { padding:5px 8px; border-bottom:1px solid #dde1ea; }
+  tr.daytotal td { font-weight:bold; background:#f0f2f8; border-bottom:1px solid #b9bfd0; }
+  tr.grand td { font-weight:bold; font-size:13.5px; }
+
+  table.totals { width:300px; margin-top:10px; border-collapse:collapse; font-size:13px; }
+  table.totals td { padding:5px 10px; border:1px solid #b9bfd0; }
+  table.totals td:last-child { text-align:right; }
+  table.totals tr.grandtotal td { background:var(--navy); color:#fff; font-weight:bold; font-size:14.5px; }
+
+  .bottomrow { display:flex; align-items:center; justify-content:space-between; gap:24px; margin-top:14px; }
+  .stamp { border:4px double var(--accent); color:var(--accent); padding:14px 20px; text-align:center;
+    font-weight:bold; letter-spacing:1.5px; font-size:14px; border-radius:8px;
+    transform:rotate(-6deg); max-width:360px; line-height:1.7;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+
+  .foot { margin-top:56px; font-size:11.5px; color:#444; border-top:2px solid var(--navy); padding-top:10px; line-height:1.6; }
+  .foot b { color:var(--navy); }
+  .foot .sig { margin-top:14px; font-weight:bold; color:var(--accent); }
+
+  .actions { max-width:820px; margin:16px auto 0; display:flex; gap:10px; }
+  .actions button { flex:1; padding:11px; border:none; border-radius:6px; font-size:14px; font-weight:bold; cursor:pointer; }
+  #printBtn { background:var(--accent); color:#fff; }
+  #editBtn { background:#5a6274; color:#fff; }
+
+  @media print {
+    body { background:#fff; padding:0; }
+    #entryForm, .actions { display:none !important; }
+    #billWrap { display:block !important; max-width:100%; margin:0; }
+    #bill { box-shadow:none; padding:10mm 12mm; }
+    .stamp { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    table.items th, table.totals tr.grandtotal td { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+  @page { size:A4; margin:8mm; }
+</style>
+</head>
+<body>
+
+<!-- ================= DATA ENTRY FORM ================= -->
+<div id="entryForm">
+  <h2>🧾 Hotel Bill Generator</h2>
+  <p class="sub">Empire Hotel — Unit of Century Plaza Pvt. Ltd. &nbsp;|&nbsp; Fill in the guest details and generate the bill.</p>
+  <div class="grid">
+    <div><label>Guest Name *</label><input id="fName" placeholder="e.g. Asish Mohapatra"></div>
+    <div><label>City *</label><input id="fCity" placeholder="e.g. CUTTACK"></div>
+    <div><label>State *</label><input id="fState" placeholder="e.g. ODISHA"></div>
+    <div><label>Country *</label><input id="fCountry" placeholder="e.g. INDIA"></div>
+    <div><label>No. of Guests (Pax) *</label><input id="fPax" type="number" min="1" max="20" value="2">
+      <div class="hint">2 guests per room: 1–2 → 1 room, 3–4 → 2 rooms … up to 10 rooms</div></div>
+    <div><label>Rooms</label>
+      <select id="fRooms">
+        <option value="1">1 Room</option>
+        <option value="2">2 Rooms</option>
+        <option value="3">3 Rooms</option>
+        <option value="4">4 Rooms</option>
+        <option value="5">5 Rooms</option>
+        <option value="6">6 Rooms</option>
+        <option value="7">7 Rooms</option>
+        <option value="8">8 Rooms</option>
+        <option value="9">9 Rooms</option>
+        <option value="10">10 Rooms</option>
+      </select>
+      <div class="hint" id="roomHint">Auto-suggested from pax; you may change it.</div></div>
+    <div><label>Room Type</label><input value="Deluxe - Double" disabled></div>
+    <div><label>Meal Plan</label><input value="CP" disabled></div>
+    <div><label>Arrival Date &amp; Time *</label><input id="fArr" type="datetime-local"></div>
+    <div><label>Departure Date &amp; Time *</label><input id="fDep" type="datetime-local"></div>
+    <div><label>Room Tariff / Room / Night (₹)</label><input id="fTariff" type="number" value="5500" min="0"></div>
+    <div style="grid-column:1/-1;"><label>Food / Room Service Cost (₹) — per day wise</label>
+      <div id="foodRows" style="margin-top:6px;"><div class="hint">Select Arrival &amp; Departure dates and Rooms to enter day-wise food cost.</div></div>
+    </div>
+    <div><label>Guest GSTN</label><input id="fGstn" placeholder="N/A"></div>
+    <div><label>Company</label><input id="fCompany" placeholder="N/A"></div>
+  </div>
+  <button id="generateBtn" onclick="generateBill()">GENERATE BILL</button>
+</div>
+
+<!-- ================= BILL ================= -->
+<div id="billWrap">
+  <div id="bill">
+    <div class="bill-head">
+      <img src="data:image/png;base64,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" alt="Empire Hotel Logo">
+      <div class="hotel">
+        <h1>EMPIRE HOTEL</h1>
+        <div class="addr">UNIT OF CENTURY PLAZA PVT. LTD.<br>
+        Sipasarubali, Baliapanda, New Marine Drive Road, Puri-752001, Odisha<br>
+        Phone: 06752-230085/84/83 &nbsp;|&nbsp; Email: reservation.puri@empirehotel.com</div>
+      </div>
+      <div class="bill-title">
+        <div class="t">HOTEL BILL</div>
+        <div class="gstin">GSTIN : 21AABCC6003H1ZE</div>
+      </div>
+    </div>
+
+    <div class="meta" id="billMeta"></div>
+
+    <table class="items">
+      <thead><tr>
+        <th style="width:12%">Date</th><th style="width:9%">Voucher No</th>
+        <th style="width:30%">Description</th><th style="width:10%">SAC NO</th>
+        <th class="num" style="width:19%">Debit (₹)</th><th class="num" style="width:19%">Credit (₹)</th>
+      </tr></thead>
+      <tbody id="billRows"></tbody>
+    </table>
+
+    <div class="bottomrow">
+      <div class="stamp">THIS IS A COMPUTER GENERATED BILL &mdash; NO SIGNATURE REQUIRED</div>
+      <table class="totals">
+        <tr><td>Total Amount</td><td id="tAmount">0.00</td></tr>
+        <tr><td>CGST @ 9% (Central GST)</td><td id="tCgst">0.00</td></tr>
+        <tr><td>SGST @ 9% (State GST)</td><td id="tSgst">0.00</td></tr>
+        <tr class="grandtotal"><td>NET AMOUNT</td><td id="tNet">0.00</td></tr>
+      </table>
+    </div>
+
+    <div class="foot">
+      <b>UNIT OF CENTURY PLAZA PVT. LTD.</b><br>
+      Sipasarubali, Baliapanda, New Marine Drive Road, Puri-752001, Odisha,
+      Phone: 06752-230085/84/83, Email: reservation.puri@empirehotel.com<br>
+      PLEASE DEPOSIT YOUR ROOM KEY/CARD. I AGREE THAT I AM RESPONSIBLE FOR THE FULL PAYMENT OF THIS BILL.
+    </div>
+  </div>
+</div>
+
+<div class="actions" id="actionBar" style="display:none">
+  <button id="printBtn" onclick="window.print()">🖨️ PRINT BILL</button>
+  <button id="editBtn" onclick="editBill()">✏️ EDIT DETAILS</button>
+</div>
+
+<script>
+const ROOM_NOS = Array.from({length:10}, (_,i) => String(204+i));  // rooms 204-213
+const GST_RATE = 0.09;                     // 9% CGST + 9% SGST (as per sample bill)
+
+/* ---------- Bill No: auto-increment, persisted ---------- */
+function nextBillNo() {
+  let n = parseInt(localStorage.getItem('eh_billno') || '7058', 10);
+  n += 1;
+  localStorage.setItem('eh_billno', String(n));
+  return n;
+}
+/* reset sequence if you ever need to start fresh: localStorage.removeItem('eh_billno') */
+
+/* ---------- Room suggestion from pax ---------- */
+document.getElementById('fPax').addEventListener('input', function () {
+  const pax = parseInt(this.value || '0', 10);
+  const sel = document.getElementById('fRooms');
+  if (pax >= 1) {
+    const need = Math.min(10, Math.ceil(pax / 2));   // same rule: 2 guests per room
+    sel.value = String(need);
+    document.getElementById('roomHint').textContent =
+      pax === 2 ? '2 guests → you may choose 1 or 2 rooms.' :
+      pax === 1 ? '1 guest → 1 room.' :
+      `${pax} guests → ${need} rooms suggested (2 per room). You may change it up to 10.`;
+  } else {
+    document.getElementById('roomHint').textContent = 'Auto-suggested from pax; you may change it.';
+  }
+});
+
+const fmtDate = d => d.toLocaleDateString('en-GB').replace(/\//g, '.');   // dd.mm.yyyy
+const fmtDT   = d => fmtDate(d) + ' / ' + d.toTimeString().slice(0,5);
+
+/* ---------- Day-wise food cost rows (rebuilt on date/room change) ---------- */
+function buildFoodRows() {
+  const box = document.getElementById('foodRows');
+  const arr = document.getElementById('fArr').value;
+  const dep = document.getElementById('fDep').value;
+  const rooms = parseInt(document.getElementById('fRooms').value, 10);
+  if (!arr || !dep) { box.innerHTML = '<div class="hint">Select Arrival &amp; Departure dates and Rooms to enter day-wise food cost.</div>'; return; }
+  const arrD = new Date(arr), depD = new Date(dep);
+  const nights = Math.round((depD - arrD) / 86400000);
+  if (nights < 1) { box.innerHTML = '<div class="hint">Departure must be after arrival to enter food cost.</div>'; return; }
+
+  // preserve previously entered values
+  const prev = {};
+  box.querySelectorAll('input').forEach(i => prev[i.id] = i.value);
+
+  let t = '<table style="width:100%;border-collapse:collapse;font-size:12px;">'
+        + '<tr style="background:#f0f2f8;">'
+        + '<th style="padding:5px 8px;text-align:left;border:1px solid #c4c9d6;">Date</th>';
+  for (let r = 0; r < rooms; r++) t += `<th style="padding:5px 8px;text-align:left;border:1px solid #c4c9d6;">Room ${ROOM_NOS[r]} Food (₹)</th>`;
+  t += '</tr>';
+  for (let n = 0; n < nights; n++) {
+    const d = new Date(arrD); d.setDate(d.getDate() + n);
+    t += `<tr><td style="padding:4px 8px;border:1px solid #dde1ea;font-weight:bold;">${fmtDate(d)}</td>`;
+    for (let r = 0; r < rooms; r++) {
+      const id = `food_${n}_${r}`;
+      const v = prev[id] !== undefined ? prev[id] : '0';
+      t += `<td style="padding:2px 6px;border:1px solid #dde1ea;"><input id="${id}" type="number" min="0" value="${v}" style="padding:5px 8px;"></td>`;
+    }
+    t += '</tr>';
+  }
+  box.innerHTML = t + '</table>';
+}
+['fArr','fDep','fRooms'].forEach(id => {
+  document.getElementById(id).addEventListener('change', buildFoodRows);
+});
+buildFoodRows();
+
+function generateBill() {
+  const name = document.getElementById('fName').value.trim();
+  const city = document.getElementById('fCity').value.trim();
+  const state = document.getElementById('fState').value.trim();
+  const country = document.getElementById('fCountry').value.trim();
+  const pax = parseInt(document.getElementById('fPax').value || '0', 10);
+  const rooms = parseInt(document.getElementById('fRooms').value, 10);
+  const arr = document.getElementById('fArr').value;
+  const dep = document.getElementById('fDep').value;
+  const tariff = parseFloat(document.getElementById('fTariff').value || '0');
+  const foodOf = (n, r) => {
+    const el = document.getElementById(`food_${n}_${r}`);
+    return el ? parseFloat(el.value || '0') : 0;
+  };
+
+  if (!name || !city || !state || !country) { alert('Please fill Name, City, State and Country.'); return; }
+  if (!arr || !dep) { alert('Please select Arrival and Departure date/time.'); return; }
+  const arrD = new Date(arr), depD = new Date(dep);
+  const nights = Math.round((depD - arrD) / 86400000);
+  if (nights < 1) { alert('Departure must be at least 1 night after arrival.'); return; }
+
+  const billNo = nextBillNo();
+  const gstn = document.getElementById('fGstn').value.trim() || 'N/A';
+  const company = document.getElementById('fCompany').value.trim() || 'N/A';
+  const roomNos = ROOM_NOS.slice(0, rooms);
+
+  /* header meta */
+  document.getElementById('billMeta').innerHTML = `
+    <div><span>Bill No :</span><span>${billNo}, ${fmtDate(new Date())}</span></div>
+    <div><span>Company :</span><span>${company}</span></div>
+    <div><span>Room No :</span><span>${roomNos.join(', ')}</span></div>
+    <div><span>Guest GSTN :</span><span>${gstn}</span></div>
+    <div><span>Name :</span><span>${name}</span></div>
+    <div><span>Room Type :</span><span>Deluxe - Double</span></div>
+    <div><span>City :</span><span>${city}</span></div>
+    <div><span>Meal Plan :</span><span>CP</span></div>
+    <div><span>State :</span><span>${state}</span></div>
+    <div><span>Pax :</span><span>${String(pax).padStart(2,'0')}</span></div>
+    <div><span>Country :</span><span>${country}</span></div>
+    <div><span>Arr Date :</span><span>${fmtDT(arrD)}</span></div>
+    <div><span>Dept Date :</span><span>${fmtDT(depD)}</span></div>`;
+
+  /* item rows — one block per night per room */
+  let rows = '', voucher = 165, total = 0;
+  for (let n = 0; n < nights; n++) {
+    const d = new Date(arrD); d.setDate(d.getDate() + n);
+    for (let r = 0; r < rooms; r++) {
+      const service = foodOf(n, r);
+      const dayTotal = service + tariff;
+      total += dayTotal;
+      rows += `<tr><td>${fmtDate(d)}</td><td>${voucher}</td><td>RMS ROOM SERVICE</td><td></td><td class="num">${service.toFixed(2)}</td><td class="num"></td></tr>`;
+      rows += `<tr><td></td><td></td><td>TRF TARIFF ${roomNos[r]}</td><td>9963</td><td class="num">${tariff.toFixed(2)}</td><td class="num"></td></tr>`;
+      rows += `<tr class="daytotal"><td colspan="4">Day Total</td><td class="num">${dayTotal.toFixed(2)}</td><td class="num"></td></tr>`;
+      voucher += 30;
+    }
+  }
+  rows += `<tr class="grand"><td colspan="4">Total Amount</td><td class="num">${total.toFixed(2)}</td><td class="num"></td></tr>`;
+  document.getElementById('billRows').innerHTML = rows;
+
+  /* GST: 9% CGST + 9% SGST on total (formula as per sample bill) */
+  const cgst = total * GST_RATE, sgst = total * GST_RATE, net = total + cgst + sgst;
+  document.getElementById('tAmount').textContent = total.toLocaleString('en-IN',{minimumFractionDigits:2});
+  document.getElementById('tCgst').textContent   = cgst.toLocaleString('en-IN',{minimumFractionDigits:2});
+  document.getElementById('tSgst').textContent   = sgst.toLocaleString('en-IN',{minimumFractionDigits:2});
+  document.getElementById('tNet').textContent    = net.toLocaleString('en-IN',{minimumFractionDigits:2});
+
+  /* show bill, hide form */
+  document.getElementById('entryForm').style.display = 'none';
+  document.getElementById('billWrap').style.display = 'block';
+  document.getElementById('actionBar').style.display = 'flex';
+  window.scrollTo(0, 0);
+}
+
+function editBill() {
+  document.getElementById('entryForm').style.display = 'block';
+  document.getElementById('billWrap').style.display = 'none';
+  document.getElementById('actionBar').style.display = 'none';
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
