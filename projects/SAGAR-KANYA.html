@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tax Invoice — SAGAR KANYA</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#e8eaf0; color:#111; padding:20px; font-family: Arial, Helvetica, sans-serif; }
+
+  /* ---------- FORM ---------- */
+  #entryForm { max-width:900px; margin:0 auto 24px; background:#fff; border-radius:10px;
+    box-shadow:0 4px 18px rgba(0,0,0,.12); padding:24px 28px; }
+  #entryForm h2 { color:#1a1a5e; font-size:20px; margin-bottom:4px; }
+  #entryForm p.sub { color:#666; font-size:13px; margin-bottom:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px 16px; }
+  label { font-size:12px; font-weight:bold; color:#1a1a5e; display:block; margin-bottom:4px; text-transform:uppercase; letter-spacing:.4px; }
+  input, select { width:100%; padding:8px 10px; border:1px solid #c4c9d6; border-radius:6px; font-size:14px; }
+  input:focus, select:focus { outline:2px solid #1a1a5e; outline-offset:-1px; }
+  .hint { font-size:11px; color:#888; margin-top:3px; }
+  #generateBtn { margin-top:18px; width:100%; padding:12px; background:#1a1a5e; color:#fff;
+    border:none; border-radius:6px; font-size:15px; font-weight:bold; cursor:pointer; letter-spacing:.5px; }
+  #generateBtn:hover { background:#2a2a7e; }
+
+  /* ---------- INVOICE (matches SAGAR KANYA docx) ---------- */
+  #billWrap { display:none; max-width:900px; margin:0 auto; }
+  #bill { background:#fff; padding:26px 34px 24px; position:relative;
+    box-shadow:0 4px 18px rgba(0,0,0,.15); font-family:"Times New Roman", Times, serif; color:#000; }
+
+  .inv-top { display:flex; align-items:center; gap:24px; }
+  .inv-top img.logo { width:110px; }
+  .inv-title { font-size:20px; font-weight:bold; letter-spacing:.5px; }
+
+  table.meta { width:100%; border-collapse:collapse; margin-top:14px; font-size:13.5px; }
+  table.meta td { padding:2px 4px; vertical-align:top; }
+  table.meta td.l { width:55%; }
+  table.meta td.r { width:45%; }
+
+  table.items { width:100%; border-collapse:collapse; margin-top:12px; font-size:12.5px; }
+  table.items th, table.items td { border:1px solid #000; padding:5px 6px; }
+  table.items th { font-weight:normal; text-align:left; font-size:12px; }
+  table.items td { font-weight:bold; }
+  table.items td.num, table.items th.num { text-align:right; }
+  tr.totalsrow td { font-weight:bold; }
+  td.sl { text-align:center; }
+  td.particular { font-weight:bold; }
+
+  .after { font-size:13px; line-height:1.9; margin-top:12px; }
+  .after .words { font-weight:bold; }
+  .after div { display:flex; }
+  .after .lbl { min-width:230px; }
+
+  .sigrow { display:flex; gap:40px; margin-top:34px; align-items:flex-end; }
+  .sigbox { flex:1; border:1px dashed #999; min-height:64px; position:relative; }
+  .sigcap { text-align:center; font-size:12px; font-weight:bold; margin-top:6px; }
+
+  .foot-note { font-size:12px; font-style:italic; margin-top:20px; }
+
+  .actions { max-width:900px; margin:16px auto 0; display:flex; gap:10px; }
+  .actions button { flex:1; padding:11px; border:none; border-radius:6px; font-size:14px; font-weight:bold; cursor:pointer; }
+  #printBtn { background:#c0392b; color:#fff; }
+  #editBtn { background:#5a6274; color:#fff; }
+
+  @media print {
+    body { background:#fff; padding:0; }
+    #entryForm, .actions { display:none !important; }
+    #billWrap { display:block !important; max-width:100%; margin:0; }
+    #bill { box-shadow:none; padding:8mm 10mm; }
+  }
+  @page { size:A4; margin:8mm; }
+</style>
+</head>
+<body>
+
+<!-- ================= DATA ENTRY FORM ================= -->
+<div id="entryForm">
+  <h2>🧾 Tax Invoice Generator</h2>
+  <p class="sub">Fab Express SAGAR KANYA &nbsp;|&nbsp; Fill in the booking details and generate the tax invoice.</p>
+  <div class="grid">
+    <div><label>Hotel Name</label><input id="fHotel" value="Fab Express SAGAR KANYA"></div>
+    <div><label>Guest Name *</label><input id="fName" placeholder="e.g. Kousik Adak"></div>
+    <div><label>Booking ID *</label><input id="fBookId" placeholder="e.g. BULKB65"></div>
+    <div><label>Booking Date *</label><input id="fBookDate" type="date"></div>
+    <div><label>Arrive *</label><input id="fArr" type="date"></div>
+    <div><label>Depart *</label><input id="fDep" type="date"></div>
+    <div><label>No. of Rooms</label>
+      <select id="fRooms">
+        <option>1</option><option selected>2</option><option>3</option><option>4</option>
+        <option>5</option><option>6</option><option>7</option><option>8</option>
+        <option>9</option><option>10</option>
+      </select></div>
+    <div><label>Room Particulars Label</label><input id="fRoomLabel" value="Super Deluxe Room"></div>
+    <div><label>GST % (CGST + SGST each)</label><input id="fGst" type="number" value="9" min="0" step="0.01"></div>
+    <div><label>Invoice Number Prefix</label><input id="fInvPrefix" value="9537P"></div>
+    <div><label>Invoice Date</label><input id="fInvDate" type="date"></div>
+    <div><label>Payment Mode</label><input id="fPayMode" value="UPI"></div>
+    <div><label>PAN No.</label><input id="fPan" value="ABHFA2082J"></div>
+    <div><label>GSTIN</label><input id="fGstin" value="21ABHFA2082J2ZX"></div>
+    <div><label>GST Legal Name</label><input id="fLegal" value="SAGAR KANYA"></div>
+    <div style="grid-column:1/-1;"><label>Accounting Code of Services</label>
+      <input id="fAccCode" value="Service of providing accommodation of hotels"></div>
+    <div style="grid-column:1/-1;"><label>Rate, GST-on &amp; Room Service — per stay-date per room (₹)</label>
+      <div id="rateRows" style="margin-top:6px;"><div class="hint">Select Arrive / Depart dates and No. of rooms to enter day-wise rates.</div></div>
+      <div class="hint" style="margin-top:4px;">“GST on” = amount on which GST is calculated. Defaults to the sell rate. In the reference invoice the room shows sell rate 7299.00 with GST computed on 7599.00 (CGST 683.91) — enter that here to reproduce it exactly.</div>
+    </div>
+  </div>
+  <button id="generateBtn" onclick="generateBill()">GENERATE INVOICE</button>
+</div>
+
+<!-- ================= INVOICE ================= -->
+<div id="billWrap">
+  <div id="bill">
+    <div class="inv-top">
+      <img class="logo" src="data:image/png;base64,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" alt="FabHotels">
+      <div class="inv-title">Tax Invoice</div>
+    </div>
+
+    <table class="meta">
+      <tr><td class="l">To Payee:</td><td class="r">Invoice number:&nbsp;<span id="bInvNo"></span></td></tr>
+      <tr><td class="l"><span id="bPayee"></span></td><td class="r">Invoice date:&nbsp;<span id="bInvDate"></span></td></tr>
+      <tr><td class="l">Booking ID:&nbsp;<span id="bBookId"></span></td><td class="r"></td></tr>
+      <tr><td class="l">Booking date&nbsp;<span id="bBookDate"></span></td><td class="r"></td></tr>
+      <tr><td class="l">Arrive:&nbsp;<span id="bArr"></span></td><td class="r"></td></tr>
+      <tr><td class="l">Depart:&nbsp;<span id="bDep"></span></td><td class="r"></td></tr>
+      <tr><td class="l">No. of rooms&nbsp;<span id="bRooms"></span></td><td class="r"></td></tr>
+      <tr><td class="l">Guest Name:&nbsp;<span id="bGuest"></span></td><td class="r">Hotel Name:&nbsp;<span id="bHotel"></span></td></tr>
+    </table>
+
+    <table class="items">
+      <thead><tr>
+        <th style="width:6%">Sl No</th>
+        <th style="width:24%">Particulars</th>
+        <th style="width:12%">Stay Date</th>
+        <th class="num" style="width:12%">Sell Rate</th>
+        <th class="num" style="width:10%">Inclusion</th>
+        <th class="num" style="width:10%">Discount</th>
+        <th class="num" style="width:9%">CGST</th>
+        <th class="num" style="width:9%">SGST</th>
+        <th class="num" style="width:11%">Total</th>
+      </tr></thead>
+      <tbody id="billRows"></tbody>
+    </table>
+
+    <div class="after">
+      <div><span class="lbl">TOTAL:</span><span class="words" id="bWords"></span>&nbsp;E&amp;O.E</div>
+      <div><span class="lbl">Payment Mode:</span><span id="bPayMode"></span></div>
+      <div><span class="lbl"><b>Total Payment Received</b>:</span><span id="bReceived"></span></div>
+      <div><span class="lbl">Pan No.:</span><span id="bPan"></span></div>
+      <div><span class="lbl">GSTIN:</span><span id="bGstin"></span></div>
+      <div><span class="lbl">GST Legal Name:</span><span id="bLegal"></span></div>
+      <div><span class="lbl">Accounting Code of Services:</span><span id="bAccCode"></span></div>
+    </div>
+
+    <div class="sigrow">
+      <div style="flex:1;">
+        <div class="sigbox"></div>
+        <div class="sigcap"></div>
+      </div>
+      <div style="flex:1;">
+        <div class="sigbox"></div>
+        <div class="sigcap">GUEST SIGNATURE</div>
+      </div>
+    </div>
+
+    <div class="foot-note">* This is computer generated invoice signature and stamp not required</div>
+  </div>
+</div>
+
+<div class="actions" id="actionBar" style="display:none">
+  <button id="printBtn" onclick="window.print()">🖨️ PRINT INVOICE</button>
+  <button id="editBtn" onclick="editBill()">✏️ EDIT DETAILS</button>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+const fmtD = d => String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0') + '/' + d.getFullYear();
+const money = n => n.toFixed(2);   /* no thousands separators — matches the doc (87400.36) */
+
+/* amount in words — Indian system (rupees, rounded) */
+function inWords(num){
+  num = Math.round(num);
+  if(num === 0) return 'Zero';
+  const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  const b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  const two = n => n < 20 ? a[n] : b[Math.floor(n/10)] + (n%10 ? ' ' + a[n%10] : '');
+  const three = n => { let s=''; if(n>99){ s = a[Math.floor(n/100)] + ' Hundred'; n%=100; if(n) s+=' '; } if(n) s+=two(n); return s; };
+  let out='';
+  const cr = Math.floor(num/1e7); num%=1e7;
+  const lk = Math.floor(num/1e5); num%=1e5;
+  const th = Math.floor(num/1e3);  num%=1e3;
+  if(cr) out += three(cr) + ' Crore ';
+  if(lk) out += two(lk)  + ' Lakh ';
+  if(th) out += two(th)  + ' Thousand ';
+  if(num) out += three(num);
+  return out.trim();
+}
+
+/* ---------- invoice number: prefix/year/serial (persisted) ---------- */
+function currentInvNo(){
+  const prefix = document.getElementById('fInvPrefix').value.trim() || '9537P';
+  /* invoice date = checkout date */
+  const d = document.getElementById('fDep').value ? new Date(document.getElementById('fDep').value) : new Date();
+  let n = parseInt(localStorage.getItem('sk_serial') || '976', 10);
+  return prefix + '/' + d.getFullYear() + '/' + String(n).padStart(5,'0');
+}
+/* reset sequence if needed: localStorage.removeItem('sk_serial') */
+
+/* ---------- day/room inputs: Sell Rate, GST-on, Room Service (values preserved) ---------- */
+function buildRateRows(){
+  const box = document.getElementById('rateRows');
+  const arr = document.getElementById('fArr').value;
+  const dep = document.getElementById('fDep').value;
+  const rooms = parseInt(document.getElementById('fRooms').value, 10);
+  if(!arr || !dep){ box.innerHTML = '<div class="hint">Select Arrive / Depart dates and No. of rooms to enter day-wise rates.</div>'; return; }
+  const arrD = new Date(arr), depD = new Date(dep);
+  const nights = Math.round((depD - arrD) / 86400000);
+  if(nights < 1){ box.innerHTML = '<div class="hint">Depart must be after Arrive to enter rates.</div>'; return; }
+
+  const prev = {};
+  box.querySelectorAll('input').forEach(i => prev[i.id] = i.value);
+
+  let t = '<table style="width:100%;border-collapse:collapse;font-size:12px;">'
+        + '<tr style="background:#f0f2f8;">'
+        + '<th style="padding:5px 8px;text-align:left;border:1px solid #c4c9d6;">Stay Date</th>';
+  for(let r=0;r<rooms;r++) t += `<th style="padding:5px 8px;border:1px solid #c4c9d6;">Room ${r+1} Sell Rate (₹)</th>`
+                             + `<th style="padding:5px 8px;border:1px solid #c4c9d6;">Room ${r+1} GST on (₹)</th>`
+                             + `<th style="padding:5px 8px;border:1px solid #c4c9d6;">Room ${r+1} Service (₹)</th>`;
+  t += '</tr>';
+  for(let n=0;n<nights;n++){
+    const d = new Date(arrD); d.setDate(d.getDate()+n);
+    t += `<tr><td style="padding:4px 8px;border:1px solid #dde1ea;font-weight:bold;">${fmtD(d)}</td>`;
+    for(let r=0;r<rooms;r++){
+      const idR = `rate_${n}_${r}`, idG = `gst_${n}_${r}`, idS = `svc_${n}_${r}`;
+      const vR = prev[idR] !== undefined ? prev[idR] : '7299';
+      const vG = prev[idG] !== undefined ? prev[idG] : (prev[idR] !== undefined ? prev[idR] : '7299');
+      const vS = prev[idS] !== undefined ? prev[idS] : '0';
+      t += `<td style="padding:2px 4px;border:1px solid #dde1ea;"><input id="${idR}" type="number" min="0" value="${vR}" style="padding:5px 8px;"></td>`
+         + `<td style="padding:2px 4px;border:1px solid #dde1ea;"><input id="${idG}" type="number" min="0" value="${vG}" style="padding:5px 8px;"></td>`
+         + `<td style="padding:2px 4px;border:1px solid #dde1ea;"><input id="${idS}" type="number" min="0" value="${vS}" style="padding:5px 8px;"></td>`;
+    }
+    t += '</tr>';
+  }
+  box.innerHTML = t + '</table>';
+}
+['fArr','fDep','fRooms'].forEach(id => document.getElementById(id).addEventListener('change', buildRateRows));
+
+/* keep Invoice Date synced to the checkout date */
+document.getElementById('fDep').addEventListener('change', function(){
+  if(this.value) document.getElementById('fInvDate').value = this.value;
+});
+
+document.getElementById('fInvDate').value = new Date().toISOString().slice(0,10);
+buildRateRows();
+
+function generateBill(){
+  const hotel = document.getElementById('fHotel').value.trim();
+  const name  = document.getElementById('fName').value.trim();
+  const bookId= document.getElementById('fBookId').value.trim();
+  const bookD = document.getElementById('fBookDate').value;
+  const arr   = document.getElementById('fArr').value;
+  const dep   = document.getElementById('fDep').value;
+  const rooms = parseInt(document.getElementById('fRooms').value, 10);
+  const label = document.getElementById('fRoomLabel').value.trim() || 'Super Deluxe Room';
+  const gstP  = parseFloat(document.getElementById('fGst').value || '9');
+
+  if(!hotel || !name || !bookId || !bookD){ alert('Please fill Hotel Name, Guest Name, Booking ID and Booking Date.'); return; }
+  if(!arr || !dep){ alert('Please select Arrive and Depart dates.'); return; }
+  const arrD = new Date(arr), depD = new Date(dep);
+  const nights = Math.round((depD - arrD) / 86400000);
+  if(nights < 1){ alert('Depart must be after Arrive.'); return; }
+
+  /* header */
+  document.getElementById('bPayee').textContent    = name;
+  document.getElementById('bGuest').textContent    = name;
+  document.getElementById('bBookId').textContent   = bookId;
+  document.getElementById('bBookDate').textContent = fmtD(new Date(bookD));
+  document.getElementById('bArr').textContent     = fmtD(arrD);
+  document.getElementById('bDep').textContent     = fmtD(depD);
+  document.getElementById('bRooms').textContent    = rooms;
+  document.getElementById('bHotel').textContent    = hotel;
+  /* invoice date is always the checkout date */
+  document.getElementById('bInvDate').textContent = fmtD(depD);
+  document.getElementById('bInvNo').textContent   = currentInvNo();
+
+  document.getElementById('bPayMode').textContent = document.getElementById('fPayMode').value.trim();
+  document.getElementById('bPan').textContent       = document.getElementById('fPan').value.trim();
+  document.getElementById('bGstin').textContent    = document.getElementById('fGstin').value.trim();
+  document.getElementById('bLegal').textContent    = document.getElementById('fLegal').value.trim();
+  document.getElementById('bAccCode').textContent  = document.getElementById('fAccCode').value.trim();
+
+  const val = id => { const el = document.getElementById(id); return el ? parseFloat(el.value || '0') : 0; };
+
+  /* item rows: per night -> per room -> [room row, room-service row] */
+  let rows = '';
+  let sumRate=0, sumInc=0, sumDisc=0, sumCgst=0, sumSgst=0, sumTotal=0;
+  for(let n=0;n<nights;n++){
+    const d = new Date(arrD); d.setDate(d.getDate()+n);
+    const ds = fmtD(d);
+    const sl = n+1;
+    for(let r=0;r<rooms;r++){
+      const rate = val(`rate_${n}_${r}`), gstOn = val(`gst_${n}_${r}`), svc = val(`svc_${n}_${r}`);
+      /* room row: GST computed on "gstOn" base, total = sell rate + CGST + SGST */
+      let cgst = gstOn*gstP/100, sgst = cgst, tot = rate+cgst+sgst;
+      sumRate+=rate; sumCgst+=cgst; sumSgst+=sgst; sumTotal+=tot;
+      rows += `<tr>`
+        + (r===0 ? `<td class="sl" rowspan="${rooms*2}">${sl}</td>` : '')
+        + `<td class="particular">${label}</td><td>${ds}</td>`
+        + `<td class="num">${money(rate)}</td><td class="num">0.00</td><td class="num">0.00</td>`
+        + `<td class="num">${money(cgst)}</td><td class="num">${money(sgst)}</td><td class="num">${money(tot)}</td></tr>`;
+      /* room service row */
+      cgst = svc*gstP/100; sgst = cgst; tot = svc+cgst+sgst;
+      sumRate+=svc; sumCgst+=cgst; sumSgst+=sgst; sumTotal+=tot;
+      rows += `<tr><td class="particular">Room Service</td><td>${ds}</td>`
+        + `<td class="num">${money(svc)}</td><td class="num">0.00</td><td class="num">0.00</td>`
+        + `<td class="num">${money(cgst)}</td><td class="num">${money(sgst)}</td><td class="num">${money(tot)}</td></tr>`;
+    }
+  }
+  rows += `<tr class="totalsrow"><td colspan="3"></td>`
+    + `<td class="num">${money(sumRate)}</td><td class="num">${money(sumInc)}</td><td class="num">${money(sumDisc)}</td>`
+    + `<td class="num">${money(sumCgst)}</td><td class="num">${money(sumSgst)}</td><td class="num">${money(sumTotal)}</td></tr>`;
+  document.getElementById('billRows').innerHTML = rows;
+
+  document.getElementById('bWords').textContent    = 'Rupees ' + inWords(sumTotal) + ' Only';
+  document.getElementById('bReceived').textContent = money(sumTotal);
+
+  /* bump serial for next invoice */
+  let sn = parseInt(localStorage.getItem('sk_serial') || '976', 10);
+  localStorage.setItem('sk_serial', String(sn + 1));
+
+  document.getElementById('entryForm').style.display = 'none';
+  document.getElementById('billWrap').style.display = 'block';
+  document.getElementById('actionBar').style.display = 'flex';
+  window.scrollTo(0,0);
+}
+
+function editBill(){
+  document.getElementById('entryForm').style.display = 'block';
+  document.getElementById('billWrap').style.display = 'none';
+  document.getElementById('actionBar').style.display = 'none';
+  window.scrollTo(0,0);
+}
+</script>
+</body>
+</html>
